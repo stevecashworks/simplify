@@ -13,7 +13,7 @@ export function WorkPage() {
   usePageSeo({
     title: `Selected Work — ${settings?.brandName || 'Simplify.dev'}`,
     description:
-      'Explore software showcase projects engineered by Simplify.dev across fintech, business websites, and SaaS platforms.',
+      'Explore software showcase projects by Simplify.dev across web, fintech, SaaS, alongside mobile app and blockchain/Web3 engineering capabilities.',
     ogImage: settings?.seo.ogImage,
   });
 
@@ -50,8 +50,9 @@ export function WorkPage() {
           Selected work
         </h1>
         <p className="mt-4 text-base leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-          Applications and websites designed and engineered by Simplify.dev. Each case study outlines
-          the problem context, product solution, key capabilities, and engineering highlights.
+          Featured showcase builds designed and engineered by Simplify.dev across web platforms,
+          fintech, and SaaS—alongside custom delivery for mobile apps and blockchain/Web3 systems.
+          Each case study outlines the problem context, product solution, and engineering highlights.
         </p>
       </AnimateOnScroll>
 

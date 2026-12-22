@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   BarChart3,
+  Blocks,
   Briefcase,
   Code2,
   Cpu,
@@ -34,6 +35,7 @@ const ICON_MAP: Record<string, ComponentType<LucideProps>> = {
   Globe,
   Code2,
   Layers,
+  Blocks,
   Workflow,
   LayoutDashboard,
   Wallet,

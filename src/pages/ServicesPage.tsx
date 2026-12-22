@@ -11,7 +11,7 @@ export function ServicesPage() {
   usePageSeo({
     title: `Services — ${settings?.brandName || 'Simplify.dev'}`,
     description:
-      'Business website development, custom web applications, SaaS platforms, and workflow automation by Simplify.dev.',
+      'Web platforms, custom web applications, mobile app development (iOS & Android), blockchain/Web3 engineering, SaaS products, and workflow automation by Simplify.dev.',
   });
 
   return (
@@ -27,8 +27,9 @@ export function ServicesPage() {
           Services engineered for real business use
         </h1>
         <p className="mt-4 text-base leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-          Straightforward software development offerings designed to help organizations establish
-          trust online, streamline operations, and ship dependable digital products.
+          Full-stack software development spanning websites, web applications, mobile apps, SaaS
+          products, and blockchain solutions—built to help organizations operate reliably and ship
+          dependable digital products.
         </p>
       </AnimateOnScroll>
 

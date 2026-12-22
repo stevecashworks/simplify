@@ -1,10 +1,11 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AnimateOnScroll } from '../components/AnimateOnScroll';
-import { HeroVisual } from '../components/HeroVisual';
+import { DigitalExperience3D } from '../components/DigitalExperience3D';
 import { ProjectCard } from '../components/ProjectCard';
 import { RichTextView } from '../components/RichTextView';
 import { SmartImage } from '../components/SmartImage';
+import { TypingGradientHeadline } from '../components/TypingGradientHeadline';
 import { useSiteData } from '../context/SiteDataContext';
 import { DynamicIcon } from '../lib/icons';
 import { usePageSeo } from '../lib/seo';
@@ -64,57 +65,93 @@ export function HomePage() {
   return (
     <div>
       {/* Hero */}
-      <section className="relative border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-          <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
-            <AnimateOnScroll animation="fade-up" duration={600} threshold={0} className="flex flex-col justify-center lg:col-span-7">
-              <p className="text-xs font-medium tracking-wide" style={{ color: 'var(--accent-text)' }}>
-                {settings?.brandName || 'Simplify.dev'} · {about?.founderName || 'Stephen Chigbu'}
-              </p>
-              <h1
-                className="mt-4 font-display text-[clamp(2.25rem,4.5vw,3.6rem)] font-bold leading-[1.08] tracking-tight"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {homepage?.heroHeadline || 'We engineer digital products that move businesses forward.'}
-              </h1>
-              <p
-                className="mt-5 max-w-xl text-base leading-relaxed sm:text-lg"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                {homepage?.heroSupportingText ||
-                  'From business websites to powerful web applications and SaaS platforms, we turn complex ideas into thoughtful, functional software.'}
-              </p>
+      <section
+        className="relative min-h-[560px] overflow-hidden border-b sm:min-h-[620px] lg:min-h-[680px]"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        {/* Full-bleed interactive 3D background */}
+        <div className="absolute inset-0 z-0">
+          <DigitalExperience3D variant="background" />
+        </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                <Link
-                  to={homepage?.primaryCtaLink || '/work'}
-                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-6 py-3 text-sm font-semibold transition-colors"
-                  style={{
-                    backgroundColor: 'var(--accent)',
-                    color: 'var(--accent-fg)',
-                  }}
-                >
-                  {homepage?.primaryCtaLabel || 'Explore Our Work'}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  to={homepage?.secondaryCtaLink || '/contact'}
-                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-md border px-6 py-3 text-sm font-semibold transition-colors"
-                  style={{
-                    borderColor: 'var(--border-strong)',
-                    backgroundColor: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  {homepage?.secondaryCtaLabel || 'Start a Project'}
-                </Link>
-              </div>
-            </AnimateOnScroll>
+        {/* Smooth directional readability scrim (darkened on mobile/tablet, clear over the rocket on desktop) */}
+        <div
+          className="pointer-events-none absolute inset-0 z-[1] hidden dark:block lg:dark:hidden bg-black/40"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 z-[1] lg:hidden"
+          style={{
+            background:
+              'linear-gradient(180deg, color-mix(in srgb, var(--bg-canvas) 74%, transparent) 0%, color-mix(in srgb, var(--bg-canvas) 64%, transparent) 52%, color-mix(in srgb, var(--bg-canvas) 82%, transparent) 100%)',
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 z-[1] hidden lg:block"
+          style={{
+            background:
+              'linear-gradient(90deg, color-mix(in srgb, var(--bg-canvas) 90%, transparent) 0%, color-mix(in srgb, var(--bg-canvas) 72%, transparent) 38%, color-mix(in srgb, var(--bg-canvas) 14%, transparent) 66%, transparent 100%)',
+          }}
+          aria-hidden="true"
+        />
 
-            <AnimateOnScroll animation="zoom-in" delay={120} duration={650} threshold={0} className="lg:col-span-5">
-              <HeroVisual style={homepage?.heroVisualStyle || 'architecture'} />
-            </AnimateOnScroll>
-          </div>
+        {/* Foreground typography & CTAs (pointer-events-none wrapper lets users drag the 3D scene anywhere else) */}
+        <div className="pointer-events-none relative z-10 mx-auto flex min-h-[560px] max-w-6xl items-center px-5 py-20 sm:min-h-[620px] sm:px-8 sm:py-24 lg:min-h-[680px]">
+          <AnimateOnScroll
+            animation="fade-up"
+            duration={600}
+            threshold={0}
+            className="flex max-w-xl flex-col justify-center"
+          >
+            <p className="text-xs font-medium tracking-wide" style={{ color: 'var(--accent-text)' }}>
+              {settings?.brandName || 'Simplify.dev'} · {about?.founderName || 'Stephen Chigbu'}
+            </p>
+            <TypingGradientHeadline
+              text={homepage?.heroHeadline || 'We engineer digital products that move businesses forward.'}
+              className="mt-4 font-display text-[clamp(2.25rem,4.6vw,3.7rem)] font-bold leading-[1.08] tracking-tight"
+            />
+            <p
+              className="mt-5 max-w-lg text-base leading-relaxed sm:text-lg"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              {homepage?.heroSupportingText ||
+                'From business websites and custom web platforms to mobile apps, SaaS products, and blockchain solutions, we turn complex ideas into dependable software.'}
+            </p>
+
+            <div className="pointer-events-auto mt-8 flex flex-wrap items-center gap-3.5">
+              <Link
+                to={homepage?.primaryCtaLink || '/work'}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-md px-6 py-3 text-sm font-semibold transition-colors"
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--accent-fg)',
+                }}
+              >
+                {homepage?.primaryCtaLabel || 'Explore Our Work'}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                to={homepage?.secondaryCtaLink || '/contact'}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-md border px-6 py-3 text-sm font-semibold transition-colors"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {homepage?.secondaryCtaLabel || 'Start a Project'}
+              </Link>
+            </div>
+
+            <p
+              className="mt-6 text-xs font-medium tracking-wide"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              From spark to liftoff —{' '}
+              <span style={{ color: 'var(--accent-text)' }}>we make your ideas kick off.</span>
+            </p>
+          </AnimateOnScroll>
         </div>
       </section>
 

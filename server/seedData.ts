@@ -333,6 +333,36 @@ export const INITIAL_SEED_DATA: DatabaseSchema = {
       updatedAt: NOW,
     },
     {
+      id: 'srv-mobile',
+      title: 'Mobile App Development',
+      description:
+        'Cross-platform and native-feeling iOS and Android apps built for everyday usability and reliability.',
+      details:
+        'From customer-facing consumer apps to companion business tools—designed and engineered with React Native or Flutter, offline-ready patterns, secure API integration, and store-ready release workflows.',
+      icon: 'Smartphone',
+      ctaLabel: 'Discuss a mobile app',
+      ctaLink: '/contact?type=Mobile+App',
+      published: true,
+      order: 2,
+      createdAt: NOW,
+      updatedAt: NOW,
+    },
+    {
+      id: 'srv-blockchain',
+      title: 'Blockchain & Web3 Development',
+      description:
+        'Smart contracts, decentralized applications, and wallet integrations engineered with security and clarity.',
+      details:
+        'On-chain logic and Web3 frontends including Solidity smart contracts, EVM-compatible dApps, token and wallet connection flows, contract interaction interfaces, and hybrid Web2/Web3 backends.',
+      icon: 'Blocks',
+      ctaLabel: 'Discuss a Web3 project',
+      ctaLink: '/contact?type=Blockchain+%2F+Web3',
+      published: true,
+      order: 3,
+      createdAt: NOW,
+      updatedAt: NOW,
+    },
+    {
       id: 'srv-saas',
       title: 'SaaS Product Development',
       description:
@@ -343,7 +373,7 @@ export const INITIAL_SEED_DATA: DatabaseSchema = {
       ctaLabel: 'Discuss a SaaS product',
       ctaLink: '/contact?type=SaaS+Platform',
       published: true,
-      order: 2,
+      order: 4,
       createdAt: NOW,
       updatedAt: NOW,
     },
@@ -358,7 +388,7 @@ export const INITIAL_SEED_DATA: DatabaseSchema = {
       ctaLabel: 'Explore automation',
       ctaLink: '/contact?type=Workflow+Automation',
       published: true,
-      order: 3,
+      order: 5,
       createdAt: NOW,
       updatedAt: NOW,
     },
@@ -413,7 +443,7 @@ export const INITIAL_SEED_DATA: DatabaseSchema = {
   homepage: {
     heroHeadline: 'We engineer digital products that move businesses forward.',
     heroSupportingText:
-      'From business websites to powerful web applications and SaaS platforms, we turn complex ideas into thoughtful, functional software.',
+      'From business websites and custom web platforms to mobile apps, SaaS products, and blockchain solutions, we turn complex ideas into dependable software.',
     primaryCtaLabel: 'Explore Our Work',
     primaryCtaLink: '/work',
     secondaryCtaLabel: 'Start a Project',
@@ -421,17 +451,17 @@ export const INITIAL_SEED_DATA: DatabaseSchema = {
     heroVisualStyle: 'architecture',
     workSectionHeading: 'Selected work',
     workSectionDescription:
-      'Self-initiated showcase applications demonstrating interface craft, structured engineering, and practical business workflows.',
+      'Self-initiated showcase applications demonstrating interface craft, structured engineering, and practical business workflows across web products.',
     servicesSectionHeading: 'Capabilities',
     servicesSectionDescription:
-      'Focused software engineering services designed to help businesses communicate clearly and operate reliably.',
+      'Full-spectrum software engineering across web, mobile apps, SaaS platforms, and blockchain systems designed to operate reliably.',
     aboutSectionHeading: 'About the studio',
     processSectionHeading: 'How we work',
     processSectionDescription:
       'A clear, structured workflow from initial discovery to tested deployment.',
     contactCtaHeading: "Have an idea worth building? Let's make it work.",
     contactCtaDescription:
-      'Share a brief outline of your website, web application, or software product and let us plan the right path forward.',
+      'Share a brief outline of your website, web platform, mobile app, or blockchain product and let us plan the right path forward.',
     contactCtaButtonLabel: 'Start a Project',
     updatedAt: NOW,
   },
@@ -440,16 +470,21 @@ export const INITIAL_SEED_DATA: DatabaseSchema = {
     roleTitle: 'Founder & Software Developer',
     introHeading: 'Independent software studio led by Stephen Chigbu.',
     biography:
-      'Simplify.dev is an independent software development studio founded by Stephen Chigbu. The studio focuses on turning business requirements into clear, dependable digital products—ranging from professional business websites to custom web applications and SaaS platforms.\n\nEvery engagement starts with understanding how a business actually works. Rather than chasing unnecessary complexity, Simplify.dev emphasizes maintainable architecture, thoughtful user interfaces, honest communication, and continuous improvement across every build.',
+      'Simplify.dev is an independent software development studio founded by Stephen Chigbu. The studio focuses on turning business requirements into clear, dependable digital products—spanning business websites, custom web applications, mobile apps for iOS and Android, SaaS platforms, and blockchain/Web3 solutions.\n\nEvery engagement starts with understanding how a business actually works. Rather than chasing unnecessary complexity, Simplify.dev emphasizes maintainable architecture, thoughtful user interfaces, honest communication, and continuous improvement across every build.',
     focusAreas: [
-      'Full-stack web application engineering',
+      'Full-stack web and SaaS engineering',
+      'Mobile app development (iOS & Android)',
+      'Blockchain, smart contracts & Web3 integrations',
       'Product-focused interface design',
       'Translating business workflows into software',
       'Maintainable API and database architecture',
     ],
     capabilities: [
-      'React',
-      'TypeScript & JavaScript',
+      'React & TypeScript',
+      'React Native & Flutter',
+      'iOS & Android Apps',
+      'Solidity & Smart Contracts',
+      'Web3 & Wallet Integration',
       'Node.js & Express',
       'REST API Design',
       'Responsive CSS & Tailwind',
@@ -465,7 +500,7 @@ export const INITIAL_SEED_DATA: DatabaseSchema = {
     brandName: 'Simplify.dev',
     tagline: 'Software engineered to move businesses forward.',
     footerDescription:
-      'Independent software development studio founded by Stephen Chigbu. Building thoughtful digital experiences, web applications, and SaaS platforms.',
+      'Independent software development studio founded by Stephen Chigbu. Building web platforms, mobile apps, SaaS products, and blockchain solutions.',
     copyrightName: 'Simplify.dev',
     contactEmail: '',
     contactLocationNote: 'Working remotely with businesses worldwide.',
@@ -481,10 +516,10 @@ export const INITIAL_SEED_DATA: DatabaseSchema = {
     seo: {
       defaultTitle: 'Simplify.dev — Software Engineered to Move Businesses Forward',
       defaultDescription:
-        'Simplify.dev is an independent software studio founded by Stephen Chigbu, building business websites, custom web applications, and SaaS platforms.',
+        'Simplify.dev is an independent software studio founded by Stephen Chigbu, building web platforms, mobile apps, SaaS products, and blockchain solutions.',
       homepageTitle: 'Simplify.dev — Software Development Studio',
       homepageDescription:
-        'We design and engineer modern business websites, custom web applications, and SaaS platforms that help businesses operate better and grow with confidence.',
+        'We design and engineer business websites, custom web applications, mobile apps, SaaS platforms, and blockchain/Web3 solutions.',
       ogImage: '/src/assets/images/finora_cover_1797869649159.jpg',
       twitterHandle: '',
       canonicalBaseUrl: '',

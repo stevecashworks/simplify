@@ -1,4 +1,3 @@
-import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { PublicLayout } from './components/PublicLayout';
 import { AuthProvider } from './context/AuthContext';
@@ -13,19 +12,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ServicesPage } from './pages/ServicesPage';
 import { WorkPage } from './pages/WorkPage';
-
-const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
-
-function AdminLoadingFallback() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center text-sm"
-      style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-muted)' }}
-    >
-      Loading studio dashboard...
-    </div>
-  );
-}
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 
 export default function App() {
   return (
@@ -35,14 +22,7 @@ export default function App() {
           <AuthProvider>
             <SiteDataProvider>
               <Routes>
-                <Route
-                  path="/admin/*"
-                  element={
-                    <Suspense fallback={<AdminLoadingFallback />}>
-                      <AdminDashboardPage />
-                    </Suspense>
-                  }
-                />
+                <Route path="/admin/*" element={<AdminDashboardPage />} />
 
                 <Route
                   path="/"

@@ -9,6 +9,8 @@ import { safeHref, usePageSeo } from '../lib/seo';
 const PROJECT_TYPES = [
   'Business Website',
   'Custom Web Application',
+  'Mobile App',
+  'Blockchain / Web3',
   'SaaS Platform',
   'Workflow Automation',
   'Product Redesign',
@@ -44,7 +46,7 @@ export function ContactPage() {
   usePageSeo({
     title: `Start a Project — ${settings?.brandName || 'Simplify.dev'}`,
     description:
-      'Discuss your next business website, web application, or SaaS platform with Simplify.dev.',
+      'Discuss your next business website, web application, mobile app, SaaS platform, or blockchain project with Simplify.dev.',
   });
 
   async function handleSubmit(e: FormEvent) {

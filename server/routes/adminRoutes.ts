@@ -14,7 +14,7 @@ import {
   signToken,
   verifyPassword,
 } from '../auth.ts';
-import { mutateDb, readDb } from '../db.ts';
+import { deleteMediaBlob, isMongoEnabled, mutateDb, readDb, saveMediaBlob } from '../db.ts';
 import type { AdminUser, MediaAsset, Project, Service } from '../types.ts';
 import {
   aboutUpdateSchema,
@@ -36,7 +36,9 @@ import {
 
 export const UPLOADS_DIR = process.env.UPLOAD_DIR
   ? path.resolve(process.env.UPLOAD_DIR)
-  : path.resolve(process.cwd(), 'data', 'uploads');
+  : process.env.VERCEL
+    ? path.join('/tmp', 'simplify-uploads')
+    : path.resolve(process.cwd(), 'data', 'uploads');
 
 const ALLOWED_MIME_TO_EXT: Record<string, string> = {
   'image/jpeg': '.jpg',
@@ -981,15 +983,19 @@ adminRouter.post('/media', upload.single('image'), async (req, res, next) => {
       return;
     }
 
-    await fs.mkdir(UPLOADS_DIR, { recursive: true });
     const safeFilename = `${crypto.randomUUID()}${ext}`;
-    const targetPath = path.resolve(UPLOADS_DIR, safeFilename);
-    if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
-      res.status(400).json({ error: 'Invalid file destination.' });
-      return;
+    if (isMongoEnabled()) {
+      await saveMediaBlob(safeFilename, file.mimetype, file.buffer);
+    } else {
+      await fs.mkdir(UPLOADS_DIR, { recursive: true });
+      const targetPath = path.resolve(UPLOADS_DIR, safeFilename);
+      if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
+        res.status(400).json({ error: 'Invalid file destination.' });
+        return;
+      }
+      await fs.writeFile(targetPath, file.buffer);
     }
 
-    await fs.writeFile(targetPath, file.buffer);
     const altText = typeof req.body?.alt === 'string' ? req.body.alt.trim().slice(0, 200) : '';
     const originalSafe = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 120);
 
@@ -1030,6 +1036,9 @@ adminRouter.delete('/media/:id', async (req, res, next) => {
     }
 
     if (removed.source === 'uploaded') {
+      if (isMongoEnabled()) {
+        await deleteMediaBlob(removed.filename).catch(() => {});
+      }
       const resolved = path.resolve(UPLOADS_DIR, path.basename(removed.filename));
       if (resolved.startsWith(UPLOADS_DIR + path.sep)) {
         await fs.unlink(resolved).catch(() => {});
