@@ -12,9 +12,9 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnimateOnScroll } from '../components/AnimateOnScroll';
+import { HoverVideoMedia } from '../components/HoverVideoMedia';
 import { ProjectCard } from '../components/ProjectCard';
 import { RichTextView } from '../components/RichTextView';
-import { SmartImage } from '../components/SmartImage';
 import { useSiteData } from '../context/SiteDataContext';
 import { publicApi } from '../lib/api';
 import { DynamicIcon } from '../lib/icons';
@@ -189,11 +189,13 @@ export function ProjectDetailPage() {
             className="mt-10 overflow-hidden rounded-2xl border"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <SmartImage
-              src={project.coverImage}
+            <HoverVideoMedia
+              imageSrc={project.coverImage}
+              videoSrc={project.coverVideo}
               alt={project.coverAlt || project.title}
               fallbackTitle={project.title}
               loading="eager"
+              playbackRate={0.6}
               className="aspect-[16/9] w-full"
             />
           </div>
@@ -384,10 +386,12 @@ export function ProjectDetailPage() {
                         aria-label={`Expand image: ${item.caption || item.alt}`}
                         className="relative block w-full cursor-zoom-in text-left"
                       >
-                        <SmartImage
-                          src={item.url}
+                        <HoverVideoMedia
+                          imageSrc={item.url}
+                          videoSrc={item.videoUrl}
                           alt={item.alt || item.caption || project.title}
                           fallbackTitle={item.caption || project.title}
+                          playbackRate={0.6}
                           className="aspect-[16/10] w-full"
                           imgClassName="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                         />
@@ -582,12 +586,27 @@ export function ProjectDetailPage() {
             className="max-h-[82vh] w-full max-w-5xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
-              src={gallery[lightboxIndex].url}
-              alt={gallery[lightboxIndex].alt || gallery[lightboxIndex].caption}
-              referrerPolicy="no-referrer"
-              className="mx-auto max-h-[75vh] w-auto rounded-lg object-contain"
-            />
+            {gallery[lightboxIndex].videoUrl ? (
+              <video
+                src={gallery[lightboxIndex].videoUrl}
+                poster={gallery[lightboxIndex].url}
+                controls
+                muted
+                loop
+                playsInline
+                onLoadedMetadata={(e) => {
+                  e.currentTarget.playbackRate = 0.6;
+                }}
+                className="mx-auto max-h-[75vh] w-auto rounded-lg object-contain"
+              />
+            ) : (
+              <img
+                src={gallery[lightboxIndex].url}
+                alt={gallery[lightboxIndex].alt || gallery[lightboxIndex].caption}
+                referrerPolicy="no-referrer"
+                className="mx-auto max-h-[75vh] w-auto rounded-lg object-contain"
+              />
+            )}
             <div className="mt-4 flex items-center justify-between gap-4 text-xs text-zinc-300">
               <p>{gallery[lightboxIndex].caption}</p>
               <span className="shrink-0 font-mono tabular-nums text-zinc-400">

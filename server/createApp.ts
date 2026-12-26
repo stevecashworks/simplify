@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
-import multer from 'multer';
-import { getMediaBlob, initDatabase, isMongoEnabled, isValidUploadFilename, readDb } from './db.ts';
+import { initDatabase, readDb } from './db.ts';
 import { adminRouter, UPLOADS_DIR } from './routes/adminRoutes.ts';
 import { publicRouter } from './routes/publicRoutes.ts';
 
@@ -56,30 +55,7 @@ export function createApiApp(): express.Express {
     }
   });
 
-  // Serve uploaded media assets safely with nosniff headers (MongoDB blob storage first, then local disk)
-  app.get('/uploads/:filename', async (req, res, next) => {
-    try {
-      const filename = String(req.params.filename || '');
-      if (!isValidUploadFilename(filename)) {
-        next();
-        return;
-      }
-      if (isMongoEnabled()) {
-        const blob = await getMediaBlob(filename);
-        if (blob) {
-          res.setHeader('Content-Type', blob.mimeType);
-          res.setHeader('X-Content-Type-Options', 'nosniff');
-          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-          res.send(blob.data);
-          return;
-        }
-      }
-      next();
-    } catch (err) {
-      next(err);
-    }
-  });
-
+  // Legacy fallback static route for any previously saved local disk uploads
   app.use(
     '/uploads',
     express.static(UPLOADS_DIR, {
@@ -165,18 +141,6 @@ export function createApiApp(): express.Express {
 
 export function attachErrorHandler(app: express.Express): void {
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    if (err instanceof multer.MulterError) {
-      if (err.code === 'LIMIT_FILE_SIZE') {
-        res.status(400).json({ error: 'Image size must be 5MB or less.' });
-        return;
-      }
-      res.status(400).json({ error: err.message });
-      return;
-    }
-    if (err instanceof Error && err.message.includes('Only JPEG, PNG, and WebP')) {
-      res.status(400).json({ error: err.message });
-      return;
-    }
     console.error('Server error:', err);
     res.status(500).json({ error: 'An unexpected server error occurred.' });
   });

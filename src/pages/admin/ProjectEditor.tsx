@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowUp,
   Eye,
+  Film,
   Image as ImageIcon,
   Plus,
   Save,
@@ -10,8 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { HoverVideoMedia } from '../../components/HoverVideoMedia';
 import { RichTextView } from '../../components/RichTextView';
-import { SmartImage } from '../../components/SmartImage';
 import { useToast } from '../../context/ToastContext';
 import { ICON_OPTIONS } from '../../lib/icons';
 import type { MediaAsset, Project, ProjectFeature, ProjectGalleryItem } from '../../types';
@@ -37,6 +38,7 @@ const EMPTY_PROJECT: Omit<Project, 'id' | 'createdAt' | 'updatedAt'> = {
   features: [],
   technologies: [],
   coverImage: '',
+  coverVideo: '',
   coverAlt: '',
   gallery: [],
   liveDemoUrl: '',
@@ -110,7 +112,15 @@ export function ProjectEditor({
   const [slugTouched, setSlugTouched] = useState(Boolean(initialProject));
   const [techInput, setTechInput] = useState('');
   const [highlightInput, setHighlightInput] = useState('');
-  const [mediaTarget, setMediaTarget] = useState<'cover' | 'gallery' | 'social' | null>(null);
+  const [mediaTarget, setMediaTarget] = useState<
+    | { kind: 'coverImage' }
+    | { kind: 'coverVideo' }
+    | { kind: 'galleryAdd' }
+    | { kind: 'galleryImage'; index: number }
+    | { kind: 'galleryVideo'; index: number }
+    | { kind: 'social' }
+    | null
+  >(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
   function setField<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
@@ -152,20 +162,32 @@ export function ProjectEditor({
   }
 
   function handleMediaSelected(asset: MediaAsset) {
-    if (mediaTarget === 'cover') {
+    if (!mediaTarget) return;
+    if (mediaTarget.kind === 'coverImage') {
       setField('coverImage', asset.url);
       if (!form.coverAlt) setField('coverAlt', asset.alt || form.title);
-    } else if (mediaTarget === 'social') {
+    } else if (mediaTarget.kind === 'coverVideo') {
+      setField('coverVideo', asset.url);
+    } else if (mediaTarget.kind === 'social') {
       setField('socialImage', asset.url);
-    } else if (mediaTarget === 'gallery') {
+    } else if (mediaTarget.kind === 'galleryAdd') {
       const next: ProjectGalleryItem = {
         id: `gal-${Date.now()}`,
         url: asset.url,
+        videoUrl: '',
         alt: asset.alt || form.title,
         caption: asset.alt || '',
         order: form.gallery.length,
       };
       setField('gallery', [...form.gallery, next]);
+    } else if (mediaTarget.kind === 'galleryImage') {
+      const copy = [...form.gallery];
+      copy[mediaTarget.index] = { ...copy[mediaTarget.index], url: asset.url };
+      setField('gallery', copy);
+    } else if (mediaTarget.kind === 'galleryVideo') {
+      const copy = [...form.gallery];
+      copy[mediaTarget.index] = { ...copy[mediaTarget.index], videoUrl: asset.url };
+      setField('gallery', copy);
     }
   }
 
@@ -357,27 +379,40 @@ export function ProjectEditor({
         className="space-y-5 rounded-xl border p-6"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
-        <h2 className="font-display text-base font-semibold">Cover image & screenshot gallery</h2>
+        <div>
+          <h2 className="font-display text-base font-semibold">Cover media &amp; project gallery</h2>
+          <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
+            Pair each image with a Cloudinary video. On the site, the image displays first and the
+            video plays slowly on hover.
+          </p>
+        </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
           <div className="md:col-span-4">
-            <SmartImage
-              src={form.coverImage}
+            <HoverVideoMedia
+              imageSrc={form.coverImage}
+              videoSrc={form.coverVideo}
               alt={form.coverAlt || form.title}
               fallbackTitle="No cover image"
+              playbackRate={0.6}
               className="aspect-[4/3] w-full rounded-lg border"
             />
+            {form.coverVideo && (
+              <p className="mt-1.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                Hover preview to test slow video playback.
+              </p>
+            )}
           </div>
           <div className="space-y-3 md:col-span-8">
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => setMediaTarget('cover')}
+                onClick={() => setMediaTarget({ kind: 'coverImage' })}
                 className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium"
                 style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
               >
                 <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                Choose / Upload Cover
+                Choose / Upload Cover Image
               </button>
               {form.coverImage && (
                 <button
@@ -386,7 +421,7 @@ export function ProjectEditor({
                   className="rounded-md px-3 py-1.5 text-xs"
                   style={{ color: 'var(--danger)' }}
                 >
-                  Remove
+                  Remove Image
                 </button>
               )}
             </div>
@@ -394,7 +429,7 @@ export function ProjectEditor({
               type="text"
               value={form.coverImage}
               onChange={(e) => setField('coverImage', e.target.value)}
-              placeholder="Or paste an image URL (/uploads/... or https://...)"
+              placeholder="Cloudinary image URL (https://res.cloudinary.com/...)"
               className="w-full rounded-md border px-3 py-2 text-xs outline-none"
               style={inputStyle}
             />
@@ -406,72 +441,155 @@ export function ProjectEditor({
               className="w-full rounded-md border px-3 py-2 text-xs outline-none"
               style={inputStyle}
             />
+
+            <div className="border-t pt-3" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMediaTarget({ kind: 'coverVideo' })}
+                  className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium"
+                  style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+                >
+                  <Film className="h-3.5 w-3.5" aria-hidden="true" />
+                  Choose / Upload Hover Video
+                </button>
+                {form.coverVideo && (
+                  <button
+                    type="button"
+                    onClick={() => setField('coverVideo', '')}
+                    className="rounded-md px-3 py-1.5 text-xs"
+                    style={{ color: 'var(--danger)' }}
+                  >
+                    Remove Video
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                value={form.coverVideo || ''}
+                onChange={(e) => setField('coverVideo', e.target.value)}
+                placeholder="Paired Cloudinary hover video URL (https://res.cloudinary.com/...)"
+                className="mt-2 w-full rounded-md border px-3 py-2 text-xs outline-none"
+                style={inputStyle}
+              />
+            </div>
           </div>
         </div>
 
         <div className="border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Screenshot gallery</h3>
+            <h3 className="text-sm font-semibold">Project gallery (image + hover video pairs)</h3>
             <button
               type="button"
-              onClick={() => setMediaTarget('gallery')}
+              onClick={() => setMediaTarget({ kind: 'galleryAdd' })}
               className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium"
               style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Add Screenshot
+              Add Gallery Item
             </button>
           </div>
 
           {form.gallery.length === 0 ? (
             <p className="mt-3 text-xs" style={{ color: 'var(--text-muted)' }}>
-              No gallery screenshots added yet.
+              No gallery items added yet.
             </p>
           ) : (
             <div className="mt-4 space-y-3">
               {form.gallery.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="grid grid-cols-1 gap-3 rounded-lg border p-3 sm:grid-cols-12 sm:items-center"
+                  className="grid grid-cols-1 gap-3 rounded-lg border p-3 sm:grid-cols-12 sm:items-start"
                   style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-canvas)' }}
                 >
-                  <SmartImage
-                    src={item.url}
-                    alt={item.alt}
-                    className="aspect-[16/10] w-full rounded sm:col-span-3"
-                  />
+                  <div className="sm:col-span-3">
+                    <HoverVideoMedia
+                      imageSrc={item.url}
+                      videoSrc={item.videoUrl}
+                      alt={item.alt}
+                      playbackRate={0.6}
+                      className="aspect-[16/10] w-full rounded"
+                    />
+                  </div>
                   <div className="space-y-2 sm:col-span-7">
-                    <input
-                      type="text"
-                      value={item.caption}
-                      onChange={(e) => {
-                        const copy = [...form.gallery];
-                        copy[idx] = { ...copy[idx], caption: e.target.value };
-                        setField('gallery', copy);
-                      }}
-                      placeholder="Image caption"
-                      className="w-full rounded border px-2.5 py-1.5 text-xs outline-none"
-                      style={inputStyle}
-                    />
-                    <input
-                      type="text"
-                      value={item.alt}
-                      onChange={(e) => {
-                        const copy = [...form.gallery];
-                        copy[idx] = { ...copy[idx], alt: e.target.value };
-                        setField('gallery', copy);
-                      }}
-                      placeholder="Accessible alt text"
-                      className="w-full rounded border px-2.5 py-1.5 text-xs outline-none"
-                      style={inputStyle}
-                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={item.url}
+                        onChange={(e) => {
+                          const copy = [...form.gallery];
+                          copy[idx] = { ...copy[idx], url: e.target.value };
+                          setField('gallery', copy);
+                        }}
+                        placeholder="Image URL"
+                        className="flex-1 rounded border px-2.5 py-1.5 text-xs outline-none"
+                        style={inputStyle}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setMediaTarget({ kind: 'galleryImage', index: idx })}
+                        className="shrink-0 rounded border px-2.5 py-1.5 text-[11px] font-medium"
+                        style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+                      >
+                        Image
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={item.videoUrl || ''}
+                        onChange={(e) => {
+                          const copy = [...form.gallery];
+                          copy[idx] = { ...copy[idx], videoUrl: e.target.value };
+                          setField('gallery', copy);
+                        }}
+                        placeholder="Paired hover video URL (Cloudinary)"
+                        className="flex-1 rounded border px-2.5 py-1.5 text-xs outline-none"
+                        style={inputStyle}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setMediaTarget({ kind: 'galleryVideo', index: idx })}
+                        className="inline-flex shrink-0 items-center gap-1 rounded border px-2.5 py-1.5 text-[11px] font-medium"
+                        style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+                      >
+                        <Film className="h-3 w-3" aria-hidden="true" />
+                        Video
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={item.caption}
+                        onChange={(e) => {
+                          const copy = [...form.gallery];
+                          copy[idx] = { ...copy[idx], caption: e.target.value };
+                          setField('gallery', copy);
+                        }}
+                        placeholder="Caption"
+                        className="w-full rounded border px-2.5 py-1.5 text-xs outline-none"
+                        style={inputStyle}
+                      />
+                      <input
+                        type="text"
+                        value={item.alt}
+                        onChange={(e) => {
+                          const copy = [...form.gallery];
+                          copy[idx] = { ...copy[idx], alt: e.target.value };
+                          setField('gallery', copy);
+                        }}
+                        placeholder="Accessible alt text"
+                        className="w-full rounded border px-2.5 py-1.5 text-xs outline-none"
+                        style={inputStyle}
+                      />
+                    </div>
                   </div>
                   <div className="flex items-center justify-end gap-1 sm:col-span-2">
                     <button
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveGallery(idx, -1)}
-                      aria-label="Move image up"
+                      aria-label="Move item up"
                       className="rounded p-1.5 disabled:opacity-30"
                       style={{ color: 'var(--text-secondary)' }}
                     >
@@ -481,7 +599,7 @@ export function ProjectEditor({
                       type="button"
                       disabled={idx === form.gallery.length - 1}
                       onClick={() => moveGallery(idx, 1)}
-                      aria-label="Move image down"
+                      aria-label="Move item down"
                       className="rounded p-1.5 disabled:opacity-30"
                       style={{ color: 'var(--text-secondary)' }}
                     >
@@ -495,7 +613,7 @@ export function ProjectEditor({
                           form.gallery.filter((_, i) => i !== idx)
                         )
                       }
-                      aria-label="Remove screenshot"
+                      aria-label="Remove gallery item"
                       className="rounded p-1.5"
                       style={{ color: 'var(--danger)' }}
                     >
@@ -885,7 +1003,7 @@ export function ProjectEditor({
               />
               <button
                 type="button"
-                onClick={() => setMediaTarget('social')}
+                onClick={() => setMediaTarget({ kind: 'social' })}
                 className="rounded-md border px-3 py-2 text-xs font-medium"
                 style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
               >
@@ -898,6 +1016,11 @@ export function ProjectEditor({
 
       <AdminMediaModal
         open={mediaTarget !== null}
+        acceptType={
+          mediaTarget?.kind === 'coverVideo' || mediaTarget?.kind === 'galleryVideo'
+            ? 'video'
+            : 'image'
+        }
         onClose={() => setMediaTarget(null)}
         onSelect={handleMediaSelected}
       />
@@ -937,10 +1060,12 @@ export function ProjectEditor({
             <p className="mt-3 text-base" style={{ color: 'var(--text-secondary)' }}>
               {form.shortDescription}
             </p>
-            <SmartImage
-              src={form.coverImage}
+            <HoverVideoMedia
+              imageSrc={form.coverImage}
+              videoSrc={form.coverVideo}
               alt={form.coverAlt || form.title}
               fallbackTitle={form.title || 'Cover image'}
+              playbackRate={0.6}
               className="mt-6 aspect-[16/9] w-full rounded-xl border"
             />
             {form.overview && (

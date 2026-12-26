@@ -3,7 +3,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import multer from 'multer';
 import {
   type AuthenticatedRequest,
   constantTimeStringEqual,
@@ -14,7 +13,7 @@ import {
   signToken,
   verifyPassword,
 } from '../auth.ts';
-import { deleteMediaBlob, isMongoEnabled, mutateDb, readDb, saveMediaBlob } from '../db.ts';
+import { mutateDb, readDb } from '../db.ts';
 import type { AdminUser, MediaAsset, Project, Service } from '../types.ts';
 import {
   aboutUpdateSchema,
@@ -22,6 +21,8 @@ import {
   enquiryUpdateSchema,
   homepageUpdateSchema,
   loginSchema,
+  mediaRegisterSchema,
+  mediaSignSchema,
   processInputSchema,
   processUpdateSchema,
   projectInputSchema,
@@ -39,53 +40,6 @@ export const UPLOADS_DIR = process.env.UPLOAD_DIR
   : process.env.VERCEL
     ? path.join('/tmp', 'simplify-uploads')
     : path.resolve(process.cwd(), 'data', 'uploads');
-
-const ALLOWED_MIME_TO_EXT: Record<string, string> = {
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
-};
-
-function hasValidImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
-  if (buffer.length < 12) return false;
-  if (mimeType === 'image/jpeg') {
-    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-  }
-  if (mimeType === 'image/png') {
-    return (
-      buffer[0] === 0x89 &&
-      buffer[1] === 0x50 &&
-      buffer[2] === 0x4e &&
-      buffer[3] === 0x47 &&
-      buffer[4] === 0x0d &&
-      buffer[5] === 0x0a &&
-      buffer[6] === 0x1a &&
-      buffer[7] === 0x0a
-    );
-  }
-  if (mimeType === 'image/webp') {
-    return (
-      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
-      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
-    );
-  }
-  return false;
-}
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
-    files: 1,
-  },
-  fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_MIME_TO_EXT[file.mimetype]) {
-      cb(new Error('Only JPEG, PNG, and WebP images are supported.'));
-      return;
-    }
-    cb(null, true);
-  },
-});
 
 const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -396,6 +350,7 @@ adminRouter.post('/projects', async (req, res, next) => {
         features: parsed.data.features,
         technologies: parsed.data.technologies,
         coverImage: parsed.data.coverImage,
+        coverVideo: parsed.data.coverVideo,
         coverAlt: parsed.data.coverAlt,
         gallery: parsed.data.gallery.map((g, i) => ({ ...g, order: i })),
         liveDemoUrl: parsed.data.liveDemoUrl,
@@ -950,11 +905,63 @@ adminRouter.delete('/enquiries/:id', async (req, res, next) => {
 
 // --- Media Library ---
 
+function getCloudinaryConfig() {
+  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+  const apiKey = (process.env.CLOUDINARY_API_KEY || '').trim();
+  const apiSecret = (process.env.CLOUDINARY_API_SECRET || '').trim();
+  const baseFolder =
+    (process.env.CLOUDINARY_FOLDER || 'simplify-studio')
+      .trim()
+      .replace(/^\/+|\/+$/g, '')
+      .replace(/[^a-zA-Z0-9/_-]/g, '-') || 'simplify-studio';
+  return { cloudName, apiKey, apiSecret, baseFolder };
+}
+
+function signCloudinaryParams(params: Record<string, string | number>, apiSecret: string): string {
+  const sorted = Object.keys(params)
+    .sort()
+    .map((key) => `${key}=${params[key]}`)
+    .join('&');
+  return crypto.createHash('sha1').update(`${sorted}${apiSecret}`).digest('hex');
+}
+
+async function destroyCloudinaryAsset(
+  publicId: string,
+  resourceType: 'image' | 'video'
+): Promise<boolean> {
+  const { cloudName, apiKey, apiSecret } = getCloudinaryConfig();
+  if (!cloudName || !apiKey || !apiSecret || !publicId) {
+    return false;
+  }
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = signCloudinaryParams(
+    { public_id: publicId, timestamp },
+    apiSecret
+  );
+  const body = new URLSearchParams({
+    public_id: publicId,
+    timestamp: String(timestamp),
+    api_key: apiKey,
+    signature,
+  });
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/destroy`,
+    { method: 'POST', body }
+  );
+  return response.ok;
+}
+
 adminRouter.get('/media', async (req, res, next) => {
   try {
     const db = await readDb();
     const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
-    let items = db.media.slice().sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const typeFilter = typeof req.query.type === 'string' ? req.query.type.trim().toLowerCase() : '';
+    let items = db.media
+      .slice()
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    if (typeFilter === 'image' || typeFilter === 'video') {
+      items = items.filter((m) => (m.resourceType || (m.mimeType.startsWith('video/') ? 'video' : 'image')) === typeFilter);
+    }
     if (search) {
       items = items.filter(
         (m) =>
@@ -969,45 +976,67 @@ adminRouter.get('/media', async (req, res, next) => {
   }
 });
 
-adminRouter.post('/media', upload.single('image'), async (req, res, next) => {
+adminRouter.post('/media/sign', (req, res) => {
+  const parsed = mediaSignSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid media resource type.' });
+    return;
+  }
+
+  const { cloudName, apiKey, apiSecret, baseFolder } = getCloudinaryConfig();
+  if (!cloudName || !apiKey || !apiSecret) {
+    res.status(503).json({
+      error:
+        'Cloudinary is not configured. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET to your environment variables.',
+    });
+    return;
+  }
+
+  const resourceType = parsed.data.resourceType;
+  const folder = `${baseFolder}/${resourceType === 'video' ? 'videos' : 'images'}`;
+  const publicId = crypto.randomUUID();
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = signCloudinaryParams({ folder, public_id: publicId, timestamp }, apiSecret);
+
+  res.json({
+    cloudName,
+    apiKey,
+    timestamp,
+    signature,
+    folder,
+    publicId,
+    resourceType,
+    uploadUrl: `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`,
+  });
+});
+
+adminRouter.post('/media/register', async (req, res, next) => {
   try {
-    const file = req.file;
-    if (!file) {
-      res.status(400).json({ error: 'Please select an image file (JPEG, PNG, or WebP).' });
+    const parsed = mediaRegisterSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid media metadata.' });
       return;
     }
 
-    const ext = ALLOWED_MIME_TO_EXT[file.mimetype];
-    if (!ext || !hasValidImageMagicBytes(file.buffer, file.mimetype)) {
-      res.status(400).json({ error: 'Invalid image file content. Upload a valid JPEG, PNG, or WebP image.' });
-      return;
-    }
-
-    const safeFilename = `${crypto.randomUUID()}${ext}`;
-    if (isMongoEnabled()) {
-      await saveMediaBlob(safeFilename, file.mimetype, file.buffer);
-    } else {
-      await fs.mkdir(UPLOADS_DIR, { recursive: true });
-      const targetPath = path.resolve(UPLOADS_DIR, safeFilename);
-      if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
-        res.status(400).json({ error: 'Invalid file destination.' });
-        return;
-      }
-      await fs.writeFile(targetPath, file.buffer);
-    }
-
-    const altText = typeof req.body?.alt === 'string' ? req.body.alt.trim().slice(0, 200) : '';
-    const originalSafe = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 120);
+    const originalSafe = path
+      .basename(parsed.data.originalName)
+      .replace(/[^a-zA-Z0-9._-]/g, '-')
+      .slice(0, 120);
 
     const asset = await mutateDb((db) => {
       const record: MediaAsset = {
         id: `med-${crypto.randomUUID()}`,
-        filename: safeFilename,
-        originalName: originalSafe || safeFilename,
-        url: `/uploads/${safeFilename}`,
-        mimeType: file.mimetype,
-        sizeBytes: file.size,
-        alt: altText || originalSafe,
+        filename: parsed.data.filename,
+        originalName: originalSafe || parsed.data.filename,
+        url: parsed.data.url,
+        mimeType: parsed.data.mimeType,
+        sizeBytes: parsed.data.sizeBytes,
+        width: parsed.data.width,
+        height: parsed.data.height,
+        duration: parsed.data.duration,
+        alt: parsed.data.alt.trim().slice(0, 200) || originalSafe || parsed.data.filename,
+        resourceType: parsed.data.resourceType,
+        publicId: parsed.data.publicId,
         source: 'uploaded',
         createdAt: new Date().toISOString(),
       };
@@ -1019,6 +1048,12 @@ adminRouter.post('/media', upload.single('image'), async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+adminRouter.post('/media', (_req, res) => {
+  res.status(410).json({
+    error: 'Direct server uploads are disabled. Images and videos upload directly to Cloudinary.',
+  });
 });
 
 adminRouter.delete('/media/:id', async (req, res, next) => {
@@ -1035,17 +1070,23 @@ adminRouter.delete('/media/:id', async (req, res, next) => {
       return;
     }
 
+    let cloudinaryDeleted = false;
     if (removed.source === 'uploaded') {
-      if (isMongoEnabled()) {
-        await deleteMediaBlob(removed.filename).catch(() => {});
-      }
-      const resolved = path.resolve(UPLOADS_DIR, path.basename(removed.filename));
-      if (resolved.startsWith(UPLOADS_DIR + path.sep)) {
-        await fs.unlink(resolved).catch(() => {});
+      if (removed.publicId) {
+        const resourceType =
+          removed.resourceType || (removed.mimeType.startsWith('video/') ? 'video' : 'image');
+        cloudinaryDeleted = await destroyCloudinaryAsset(removed.publicId, resourceType).catch(
+          () => false
+        );
+      } else {
+        const resolved = path.resolve(UPLOADS_DIR, path.basename(removed.filename));
+        if (resolved.startsWith(UPLOADS_DIR + path.sep)) {
+          await fs.unlink(resolved).catch(() => {});
+        }
       }
     }
 
-    res.json({ ok: true });
+    res.json({ ok: true, cloudinaryDeleted });
   } catch (err) {
     next(err);
   }

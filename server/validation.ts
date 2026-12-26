@@ -26,7 +26,7 @@ export function slugify(input: string): string {
 const safeUrlSchema = z
   .string()
   .trim()
-  .max(500)
+  .max(1000)
   .refine(isSafeUrl, { message: 'URL must start with https://, http://, mailto:, or a relative path /' });
 
 const themeSchema = z.enum(['dark', 'light', 'slate']);
@@ -41,6 +41,7 @@ export const featureSchema = z.object({
 export const galleryItemSchema = z.object({
   id: z.string().min(1).max(80),
   url: safeUrlSchema.refine((v) => v.length > 0, { message: 'Image URL is required' }),
+  videoUrl: safeUrlSchema.optional().default(''),
   caption: z.string().trim().max(300),
   alt: z.string().trim().max(200),
   order: z.number().int().min(0).max(500),
@@ -62,6 +63,7 @@ export const projectInputSchema = z.object({
   features: z.array(featureSchema).max(24).default([]),
   technologies: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
   coverImage: safeUrlSchema.default(''),
+  coverVideo: safeUrlSchema.optional().default(''),
   coverAlt: z.string().trim().max(200).default(''),
   gallery: z.array(galleryItemSchema).max(20).default([]),
   liveDemoUrl: safeUrlSchema.default(''),
@@ -208,3 +210,85 @@ export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required').max(128),
   newPassword: z.string().min(8, 'New password must be at least 8 characters').max(128),
 });
+
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_VIDEO_MIMES = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB
+const SAFE_CLOUDINARY_PUBLIC_ID_RE = /^[a-zA-Z0-9/_-]{1,200}$/;
+
+function isAllowedCloudinaryUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === 'res.cloudinary.com' || host.endsWith('.cloudinary.com');
+  } catch {
+    return false;
+  }
+}
+
+export const mediaSignSchema = z.object({
+  resourceType: z.enum(['image', 'video']),
+});
+
+export const mediaRegisterSchema = z
+  .object({
+    url: z
+      .string()
+      .trim()
+      .min(1, 'Media URL is required')
+      .max(1000)
+      .refine(isAllowedCloudinaryUrl, {
+        message: 'Media URL must be a valid HTTPS Cloudinary link.',
+      }),
+    publicId: z
+      .string()
+      .trim()
+      .min(1, 'Cloudinary publicId is required')
+      .max(200)
+      .regex(SAFE_CLOUDINARY_PUBLIC_ID_RE, 'Invalid Cloudinary publicId.'),
+    resourceType: z.enum(['image', 'video']),
+    filename: z.string().trim().min(1).max(160),
+    originalName: z.string().trim().min(1).max(120),
+    mimeType: z.string().trim().min(3).max(80),
+    sizeBytes: z.number().int().min(1).max(MAX_VIDEO_BYTES),
+    width: z.number().int().min(0).max(20000).optional(),
+    height: z.number().int().min(0).max(20000).optional(),
+    duration: z.number().min(0).max(3600).optional(),
+    alt: z.string().trim().max(200).default(''),
+  })
+  .superRefine((data, ctx) => {
+    if (data.resourceType === 'image') {
+      if (!ALLOWED_IMAGE_MIMES.has(data.mimeType)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Only JPEG, PNG, and WebP images are supported.',
+          path: ['mimeType'],
+        });
+      }
+      if (data.sizeBytes > MAX_IMAGE_BYTES) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Image size must be 10 MB or less.',
+          path: ['sizeBytes'],
+        });
+      }
+    } else {
+      if (!ALLOWED_VIDEO_MIMES.has(data.mimeType)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Only MP4, WebM, and MOV videos are supported.',
+          path: ['mimeType'],
+        });
+      }
+      if (data.sizeBytes > MAX_VIDEO_BYTES) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Video size must be 50 MB or less.',
+          path: ['sizeBytes'],
+        });
+      }
+    }
+  });
+

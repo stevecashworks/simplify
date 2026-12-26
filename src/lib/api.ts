@@ -216,18 +216,55 @@ export const adminApi = {
   deleteEnquiry: (token: string, id: string) =>
     request<{ ok: boolean }>(`/api/admin/enquiries/${encodeURIComponent(id)}`, { method: 'DELETE' }, token),
 
-  getMedia: (token: string, search?: string) => {
-    const suffix = search ? `?search=${encodeURIComponent(search)}` : '';
+  getMedia: (token: string, search?: string, type?: 'image' | 'video') => {
+    const qs = new URLSearchParams();
+    if (search) qs.set('search', search);
+    if (type) qs.set('type', type);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return request<MediaAsset[]>(`/api/admin/media${suffix}`, {}, token);
   },
-  uploadMedia: (token: string, file: File, alt: string) => {
-    const formData = new FormData();
-    formData.append('image', file);
-    formData.append('alt', alt);
-    return request<MediaAsset>('/api/admin/media', { method: 'POST', body: formData }, token);
-  },
+  signMediaUpload: (token: string, resourceType: 'image' | 'video') =>
+    request<{
+      cloudName: string;
+      apiKey: string;
+      timestamp: number;
+      signature: string;
+      folder: string;
+      publicId: string;
+      resourceType: 'image' | 'video';
+      uploadUrl: string;
+    }>(
+      '/api/admin/media/sign',
+      { method: 'POST', body: JSON.stringify({ resourceType }) },
+      token
+    ),
+  registerMedia: (
+    token: string,
+    payload: {
+      url: string;
+      publicId: string;
+      resourceType: 'image' | 'video';
+      filename: string;
+      originalName: string;
+      mimeType: string;
+      sizeBytes: number;
+      width?: number;
+      height?: number;
+      duration?: number;
+      alt: string;
+    }
+  ) =>
+    request<MediaAsset>(
+      '/api/admin/media/register',
+      { method: 'POST', body: JSON.stringify(payload) },
+      token
+    ),
   deleteMedia: (token: string, id: string) =>
-    request<{ ok: boolean }>(`/api/admin/media/${encodeURIComponent(id)}`, { method: 'DELETE' }, token),
+    request<{ ok: boolean; cloudinaryDeleted?: boolean }>(
+      `/api/admin/media/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+      token
+    ),
 
   getSettings: (token: string) => request<WebsiteSettings>('/api/admin/settings', {}, token),
   updateSettings: (token: string, payload: WebsiteSettings) =>

@@ -1,7 +1,8 @@
 import { ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Project } from '../types';
-import { SmartImage } from './SmartImage';
+import { HoverVideoMedia } from './HoverVideoMedia';
 
 interface ProjectCardProps {
   project: Project;
@@ -9,9 +10,15 @@ interface ProjectCardProps {
 }
 
 export function ProjectCard({ project, wide = false }: ProjectCardProps) {
+  const [hovered, setHovered] = useState(false);
+
   return (
     <Link
       to={`/work/${project.slug}`}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
       className={`group flex h-full flex-col overflow-hidden rounded-xl border transition-colors ${
         wide ? 'md:col-span-2 md:grid md:grid-cols-12' : ''
       }`}
@@ -25,10 +32,13 @@ export function ProjectCard({ project, wide = false }: ProjectCardProps) {
           wide ? 'aspect-[16/10] md:col-span-7 md:aspect-auto md:min-h-[360px]' : 'aspect-[4/3]'
         }`}
       >
-        <SmartImage
-          src={project.coverImage}
+        <HoverVideoMedia
+          imageSrc={project.coverImage}
+          videoSrc={project.coverVideo}
           alt={project.coverAlt || project.title}
           fallbackTitle={project.title}
+          active={hovered}
+          playbackRate={0.6}
           className="h-full w-full"
           imgClassName="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />

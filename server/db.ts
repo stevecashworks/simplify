@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { Binary, MongoClient, type Db } from 'mongodb';
+import { MongoClient, type Db } from 'mongodb';
 import { INITIAL_SEED_DATA } from './seedData.ts';
 import type { DatabaseSchema } from './types.ts';
 
@@ -13,20 +13,11 @@ const BUNDLED_DB_FILE = path.resolve(process.cwd(), 'data', 'simplify-db.json');
 
 const STATE_COLLECTION = 'studio_state';
 const STATE_DOC_ID = 'simplify-state';
-const MEDIA_COLLECTION = 'studio_media_blobs';
-const SAFE_UPLOAD_FILENAME_RE = /^[0-9a-f-]{36}\.(jpg|png|webp)$/i;
 
 interface StateDocument {
   _id: string;
   data: DatabaseSchema;
   updatedAt: string;
-}
-
-interface MediaBlobDocument {
-  _id: string;
-  mimeType: string;
-  data: Binary;
-  createdAt: string;
 }
 
 declare global {
@@ -231,51 +222,4 @@ export async function mutateDb<T>(updater: (db: DatabaseSchema) => T | Promise<T
   writeQueue = writeQueue.then(operation, operation);
   await writeQueue;
   return result;
-}
-
-export function isValidUploadFilename(filename: string): boolean {
-  return SAFE_UPLOAD_FILENAME_RE.test(filename);
-}
-
-export async function saveMediaBlob(filename: string, mimeType: string, buffer: Buffer): Promise<void> {
-  if (!isValidUploadFilename(filename)) {
-    throw new Error('Invalid media filename.');
-  }
-  const db = await getMongoDb();
-  const collection = db.collection<MediaBlobDocument>(MEDIA_COLLECTION);
-  await collection.replaceOne(
-    { _id: filename },
-    {
-      mimeType,
-      data: new Binary(buffer),
-      createdAt: new Date().toISOString(),
-    },
-    { upsert: true }
-  );
-}
-
-export async function getMediaBlob(
-  filename: string
-): Promise<{ mimeType: string; data: Buffer } | null> {
-  if (!isValidUploadFilename(filename)) {
-    return null;
-  }
-  const db = await getMongoDb();
-  const collection = db.collection<MediaBlobDocument>(MEDIA_COLLECTION);
-  const doc = await collection.findOne({ _id: filename });
-  if (!doc) return null;
-  const rawBuffer =
-    doc.data instanceof Binary
-      ? Buffer.from(doc.data.buffer.subarray(0, doc.data.position))
-      : Buffer.from(doc.data as unknown as Uint8Array);
-  return { mimeType: doc.mimeType, data: rawBuffer };
-}
-
-export async function deleteMediaBlob(filename: string): Promise<void> {
-  if (!isValidUploadFilename(filename)) {
-    return;
-  }
-  const db = await getMongoDb();
-  const collection = db.collection<MediaBlobDocument>(MEDIA_COLLECTION);
-  await collection.deleteOne({ _id: filename });
 }

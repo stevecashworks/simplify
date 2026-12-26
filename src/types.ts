@@ -12,6 +12,7 @@ export interface ProjectFeature {
 export interface ProjectGalleryItem {
   id: string;
   url: string;
+  videoUrl?: string;
   caption: string;
   alt: string;
   order: number;
@@ -29,6 +30,7 @@ export interface Project {
   features: ProjectFeature[];
   technologies: string[];
   coverImage: string;
+  coverVideo?: string;
   coverAlt: string;
   gallery: ProjectGalleryItem[];
   liveDemoUrl: string;
@@ -166,6 +168,9 @@ export interface MediaAsset {
   width?: number;
   height?: number;
   alt: string;
+  resourceType?: 'image' | 'video';
+  publicId?: string;
+  duration?: number;
   source: 'uploaded' | 'bundled';
   createdAt: string;
 }
