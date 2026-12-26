@@ -42,7 +42,7 @@ async function request<T>(
   const data = isJson ? await response.json() : null;
 
   if (!response.ok) {
-    const message = data?.error || `Request failed (${response.status})`;
+    const message = data?.error || `Request failed (${response.status} at ${url})`;
     throw new ApiError(message, response.status);
   }
   if (!isJson) {

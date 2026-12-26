@@ -11,7 +11,7 @@ export default function handler(
   if (
     req.url &&
     req.originalUrl &&
-    (req.url === '/api/index.mjs' || req.url.startsWith('/api/index.mjs?')) &&
+    /^\/api\/index(\.(m?js|ts))?(\?|$)/.test(req.url) &&
     /^\/(api|uploads|robots\.txt|sitemap\.xml)/.test(req.originalUrl)
   ) {
     req.url = req.originalUrl;
