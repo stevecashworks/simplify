@@ -46,7 +46,8 @@ async function request<T>(
     throw new ApiError(message, response.status);
   }
   if (!isJson) {
-    throw new ApiError('Unexpected response from studio API.', response.status);
+    const ct = response.headers.get('content-type') || 'unknown';
+    throw new ApiError(`Unexpected response from studio API (${response.status} ${ct} at ${url}).`, response.status);
   }
   return data as T;
 }
