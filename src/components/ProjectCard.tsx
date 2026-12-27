@@ -1,6 +1,8 @@
+'use client';
+
 import { ArrowUpRight } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { Project } from '../types';
 import { HoverVideoMedia } from './HoverVideoMedia';
 
@@ -14,7 +16,7 @@ export function ProjectCard({ project, wide = false }: ProjectCardProps) {
 
   return (
     <Link
-      to={`/work/${project.slug}`}
+      href={`/work/${project.slug}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}

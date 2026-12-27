@@ -1,3 +1,5 @@
+'use client';
+
 import { ChevronDown, ChevronUp, Pause, Play, RotateCcw, Rocket } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';

@@ -1,3 +1,5 @@
+'use client';
+
 import { AlertCircle, Check, X } from 'lucide-react';
 import type { UploadProgressState } from '../lib/cloudinary';
 import { formatBytes } from '../lib/seo';

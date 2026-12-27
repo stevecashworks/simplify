@@ -1,6 +1,9 @@
+'use client';
+
 import { ArrowUpRight, Menu, X } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSiteData } from '../context/SiteDataContext';
 import { safeHref } from '../lib/seo';
 import { ThemeSelector } from './ThemeSelector';
@@ -8,12 +11,12 @@ import { ThemeSelector } from './ThemeSelector';
 export function PublicLayout({ children }: { children: ReactNode }) {
   const { settings, services } = useSiteData();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const location = useLocation();
+  const pathname = usePathname() || '/';
 
   useEffect(() => {
     setMobileOpen(false);
     window.scrollTo(0, 0);
-  }, [location.pathname]);
+  }, [pathname]);
 
   const brandName = settings?.brandName || 'Simplify.dev';
   const navVis = settings?.navVisibility || {
@@ -31,6 +34,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     { label: 'Contact', to: '/contact', show: navVis.contact },
   ].filter((item) => item.show);
 
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+
   const year = new Date().getFullYear();
 
   return (
@@ -47,36 +53,35 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
           <Link
-            to="/"
+            href="/"
             className="whitespace-nowrap shrink-0 font-display text-lg font-bold tracking-tight transition-opacity hover:opacity-85"
             style={{ color: 'var(--text-primary)' }}
           >
             {brandName}
           </Link>
 
-          <nav
-            aria-label="Primary navigation"
-            className="hidden items-center gap-7 md:flex"
-          >
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                className="whitespace-nowrap shrink-0 text-sm font-medium transition-colors"
-                style={({ isActive }) => ({
-                  color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
-                })}
-              >
-                {item.label}
-              </NavLink>
-            ))}
+          <nav aria-label="Primary navigation" className="hidden items-center gap-7 md:flex">
+            {navItems.map((item) => {
+              const active = isActive(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  href={item.to}
+                  className="whitespace-nowrap shrink-0 text-sm font-medium transition-colors"
+                  style={{
+                    color: active ? 'var(--text-primary)' : 'var(--text-muted)',
+                  }}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
             <ThemeSelector scope="public" compact />
             <Link
-              to="/contact"
+              href="/contact"
               className="hidden items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md px-4 py-2 text-xs font-semibold transition-colors sm:inline-flex"
               style={{
                 backgroundColor: 'var(--accent)',
@@ -114,22 +119,24 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               aria-label="Mobile navigation"
               className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-4"
             >
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  className="rounded-md px-3 py-2.5 text-base font-medium transition-colors"
-                  style={({ isActive }) => ({
-                    color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    backgroundColor: isActive ? 'var(--bg-surface)' : 'transparent',
-                  })}
-                >
-                  {item.label}
-                </NavLink>
-              ))}
+              {navItems.map((item) => {
+                const active = isActive(item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    href={item.to}
+                    className="rounded-md px-3 py-2.5 text-base font-medium transition-colors"
+                    style={{
+                      color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      backgroundColor: active ? 'var(--bg-surface)' : 'transparent',
+                    }}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
               <Link
-                to="/contact"
+                href="/contact"
                 className="mt-2 inline-flex items-center justify-center rounded-md px-4 py-3 text-sm font-semibold"
                 style={{
                   backgroundColor: 'var(--accent)',
@@ -156,7 +163,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
             <div className="md:col-span-5">
               <Link
-                to="/"
+                href="/"
                 className="font-display text-lg font-bold tracking-tight"
                 style={{ color: 'var(--text-primary)' }}
               >
@@ -196,7 +203,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <ul className="mt-4 space-y-2.5 text-sm" style={{ color: 'var(--text-muted)' }}>
                 {navItems.map((item) => (
                   <li key={item.to}>
-                    <Link to={item.to} className="transition-colors hover:underline">
+                    <Link href={item.to} className="transition-colors hover:underline">
                       {item.label}
                     </Link>
                   </li>
@@ -214,7 +221,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <ul className="mt-4 space-y-2.5 text-sm" style={{ color: 'var(--text-muted)' }}>
                 {services.slice(0, 4).map((service) => (
                   <li key={service.id}>
-                    <Link to="/services" className="transition-colors hover:underline">
+                    <Link href="/services" className="transition-colors hover:underline">
                       {service.title}
                     </Link>
                   </li>
@@ -231,12 +238,12 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm" style={{ color: 'var(--text-muted)' }}>
                 <li>
-                  <Link to="/privacy" className="transition-colors hover:underline">
+                  <Link href="/privacy" className="transition-colors hover:underline">
                     Privacy Policy
                   </Link>
                 </li>
                 <li>
-                  <Link to="/terms" className="transition-colors hover:underline">
+                  <Link href="/terms" className="transition-colors hover:underline">
                     Terms of Service
                   </Link>
                 </li>
@@ -273,7 +280,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             </p>
             <p className="font-normal">
               Founded by Stephen Chigbu ·{' '}
-              <Link to="/admin" className="underline-offset-4 hover:underline">
+              <Link href="/admin" className="underline-offset-4 hover:underline">
                 Studio Admin
               </Link>
             </p>

@@ -1,3 +1,5 @@
+'use client';
+
 import { Check, ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';

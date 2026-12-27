@@ -1,5 +1,7 @@
+'use client';
+
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { usePathname } from 'next/navigation';
 import type { ThemeId } from '../types';
 
 const PUBLIC_KEY = 'simplify_public_theme';
@@ -18,6 +20,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function readStoredTheme(key: string): ThemeId | null {
+  if (typeof window === 'undefined') return null;
   try {
     const val = window.localStorage.getItem(key);
     if (val === 'dark' || val === 'light' || val === 'slate') return val;
@@ -28,16 +31,19 @@ function readStoredTheme(key: string): ThemeId | null {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const location = useLocation();
-  const isAdminRoute = location.pathname.startsWith('/admin');
+  const pathname = usePathname() || '/';
+  const isAdminRoute = pathname.startsWith('/admin');
 
   const [availableThemes, setAvailableThemes] = useState<ThemeId[]>(['dark', 'light', 'slate']);
-  const [publicTheme, setPublicThemeState] = useState<ThemeId>(
-    () => readStoredTheme(PUBLIC_KEY) || 'dark'
-  );
-  const [adminTheme, setAdminThemeState] = useState<ThemeId>(
-    () => readStoredTheme(ADMIN_KEY) || 'dark'
-  );
+  const [publicTheme, setPublicThemeState] = useState<ThemeId>('dark');
+  const [adminTheme, setAdminThemeState] = useState<ThemeId>('dark');
+
+  useEffect(() => {
+    const storedPublic = readStoredTheme(PUBLIC_KEY);
+    if (storedPublic) setPublicThemeState(storedPublic);
+    const storedAdmin = readStoredTheme(ADMIN_KEY);
+    if (storedAdmin) setAdminThemeState(storedAdmin);
+  }, []);
 
   const activeTheme = isAdminRoute ? adminTheme : publicTheme;
 

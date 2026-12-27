@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import type { NextFunction, Request, Response } from 'express';
 import { readDb } from './db.ts';
 import type { AdminUser } from './types.ts';
 
@@ -21,9 +20,9 @@ interface TokenPayload {
   exp: number;
 }
 
-export interface AuthenticatedRequest extends Request {
-  adminUser?: Omit<AdminUser, 'passwordHash'>;
-  tokenJti?: string;
+export interface AdminAuthResult {
+  adminUser: Omit<AdminUser, 'passwordHash'>;
+  tokenJti: string;
 }
 
 function base64UrlEncode(input: Buffer | string): string {
@@ -112,32 +111,31 @@ export function sanitizeAdminUser(user: AdminUser): Omit<AdminUser, 'passwordHas
   return safe;
 }
 
-export async function requireAdmin(
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
-  const authHeader = req.headers.authorization;
+export async function verifyAdminRequest(
+  req: Request
+): Promise<{ ok: true; auth: AdminAuthResult; error?: never } | { ok: false; auth?: never; error: string }> {
+  const authHeader = req.headers.get('authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Authentication required' });
-    return;
+    return { ok: false, error: 'Authentication required' };
   }
 
   const token = authHeader.slice(7).trim();
   const payload = verifyToken(token);
   if (!payload) {
-    res.status(401).json({ error: 'Invalid or expired session' });
-    return;
+    return { ok: false, error: 'Invalid or expired session' };
   }
 
   const db = await readDb();
   const user = db.adminUsers.find((u) => u.id === payload.sub);
   if (!user || user.tokenVersion !== payload.tv) {
-    res.status(401).json({ error: 'Session is no longer valid' });
-    return;
+    return { ok: false, error: 'Session is no longer valid' };
   }
 
-  req.adminUser = sanitizeAdminUser(user);
-  req.tokenJti = payload.jti;
-  next();
+  return {
+    ok: true,
+    auth: {
+      adminUser: sanitizeAdminUser(user),
+      tokenJti: payload.jti,
+    },
+  };
 }
