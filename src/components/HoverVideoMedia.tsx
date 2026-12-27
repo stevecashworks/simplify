@@ -14,7 +14,7 @@ interface HoverVideoMediaProps {
   loading?: 'lazy' | 'eager';
   /** Controlled hover state from a parent card/button if desired */
   active?: boolean;
-  /** Playback speed for slow cinematic hover preview (default 0.6x) */
+  /** Playback speed for hover preview (default 1x normal speed) */
   playbackRate?: number;
   /** Show a subtle play indicator while paused when a video is paired */
   showIndicator?: boolean;
@@ -29,7 +29,7 @@ export function HoverVideoMedia({
   imgClassName = 'h-full w-full object-cover',
   loading = 'lazy',
   active,
-  playbackRate = 0.6,
+  playbackRate = 1,
   showIndicator = true,
 }: HoverVideoMediaProps) {
   const [selfHovered, setSelfHovered] = useState(false);

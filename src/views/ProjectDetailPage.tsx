@@ -199,7 +199,7 @@ export function ProjectDetailPage() {
               alt={project.coverAlt || project.title}
               fallbackTitle={project.title}
               loading="eager"
-              playbackRate={0.6}
+              playbackRate={1}
               className="aspect-[16/9] w-full"
             />
           </div>
@@ -395,7 +395,7 @@ export function ProjectDetailPage() {
                           videoSrc={item.videoUrl}
                           alt={item.alt || item.caption || project.title}
                           fallbackTitle={item.caption || project.title}
-                          playbackRate={0.6}
+                          playbackRate={1}
                           className="aspect-[16/10] w-full"
                           imgClassName="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                         />
@@ -599,7 +599,7 @@ export function ProjectDetailPage() {
                 loop
                 playsInline
                 onLoadedMetadata={(e) => {
-                  e.currentTarget.playbackRate = 0.6;
+                  e.currentTarget.playbackRate = 1;
                 }}
                 className="mx-auto max-h-[75vh] w-auto rounded-lg object-contain"
               />

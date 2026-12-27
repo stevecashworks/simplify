@@ -396,7 +396,7 @@ export function ProjectEditor({
               videoSrc={form.coverVideo}
               alt={form.coverAlt || form.title}
               fallbackTitle="No cover image"
-              playbackRate={0.6}
+              playbackRate={1}
               className="aspect-[4/3] w-full rounded-lg border"
             />
             {form.coverVideo && (
@@ -509,7 +509,7 @@ export function ProjectEditor({
                       imageSrc={item.url}
                       videoSrc={item.videoUrl}
                       alt={item.alt}
-                      playbackRate={0.6}
+                      playbackRate={1}
                       className="aspect-[16/10] w-full rounded"
                     />
                   </div>
@@ -1067,7 +1067,7 @@ export function ProjectEditor({
               videoSrc={form.coverVideo}
               alt={form.coverAlt || form.title}
               fallbackTitle={form.title || 'Cover image'}
-              playbackRate={0.6}
+              playbackRate={1}
               className="mt-6 aspect-[16/9] w-full rounded-xl border"
             />
             {form.overview && (

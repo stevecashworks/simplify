@@ -40,7 +40,7 @@ export function ProjectCard({ project, wide = false }: ProjectCardProps) {
           alt={project.coverAlt || project.title}
           fallbackTitle={project.title}
           active={hovered}
-          playbackRate={0.6}
+          playbackRate={1}
           className="h-full w-full"
           imgClassName="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />

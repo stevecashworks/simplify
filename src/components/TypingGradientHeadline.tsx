@@ -30,10 +30,7 @@ export function TypingGradientHeadline({
   pauseAfterDeleteMs = 1400,
   startDelayMs = 600,
 }: TypingGradientHeadlineProps) {
-  const [displayedCount, setDisplayedCount] = useState(() => {
-    if (typeof window === 'undefined') return text.length;
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? text.length : 0;
-  });
+  const [displayedCount, setDisplayedCount] = useState(0);
   const [isPaused, setIsPaused] = useState(true);
 
   useEffect(() => {

@@ -273,7 +273,7 @@ export function AdminMediaModal({
                             playsInline
                             preload="metadata"
                             onMouseEnter={(e) => {
-                              e.currentTarget.playbackRate = 0.6;
+                              e.currentTarget.playbackRate = 1;
                               void e.currentTarget.play().catch(() => {});
                             }}
                             onMouseLeave={(e) => e.currentTarget.pause()}

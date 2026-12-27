@@ -30,10 +30,7 @@ export function AnimateOnScroll({
   threshold = 0.05,
 }: AnimateOnScrollProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  });
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (visible && once) return;
