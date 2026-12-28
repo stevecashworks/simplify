@@ -457,6 +457,9 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
     if (!container) return;
 
     const isSoftwareGl = detectSoftwareGl();
+    const isMobileDevice =
+      window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768;
+    const lowPowerMode = isSoftwareGl || isMobileDevice;
     const initialPalette = PALETTES[themeRef.current] || PALETTES.dark;
     const width = container.clientWidth || 440;
     const height = container.clientHeight || 420;
@@ -493,25 +496,32 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
     camera.position.copy(defaultCamPos);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: 'high-performance',
+      antialias: !lowPowerMode,
+      powerPreference: isMobileDevice ? 'low-power' : 'high-performance',
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(lowPowerMode ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.enabled = !lowPowerMode;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     container.appendChild(renderer.domElement);
 
-    // Studio HDR reflections on every device
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+
+    // Studio HDR reflections (disposed cleanly after baking)
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
+    roomEnv.dispose();
     pmremGenerator.dispose();
 
     // Warm/cool 3-point product studio lighting
@@ -524,7 +534,7 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
 
     const keyLight = new THREE.DirectionalLight(initialPalette.keyColor, 2.35);
     keyLight.position.set(4.5, 8.5, 5);
-    keyLight.castShadow = !isSoftwareGl;
+    keyLight.castShadow = !lowPowerMode;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.left = -4;
     keyLight.shadow.camera.right = 4;
@@ -544,7 +554,9 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
     scene.add(engineLight);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = !isSoftwareGl;
+    const disableBgTouchDrag = isBg && isMobileDevice;
+    controls.enabled = !disableBgTouchDrag;
+    controls.enableDamping = !lowPowerMode;
     controls.dampingFactor = 0.06;
     controls.enableZoom = false;
     controls.enablePan = false;
@@ -554,6 +566,12 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
     controls.maxAzimuthAngle = 0.62;
     controls.target.copy(defaultTarget);
     controls.update();
+
+    if (disableBgTouchDrag) {
+      // Allow smooth native vertical scrolling on touch screens over the full-bleed hero
+      renderer.domElement.style.touchAction = 'pan-y';
+      renderer.domElement.style.pointerEvents = 'none';
+    }
 
     let camResetting = false;
     const onControlStart = () => {
@@ -1116,8 +1134,8 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
     rocket.add(plumeGroup);
 
     // --- 4. Instanced Billowing Deck Smoke & Rising Sparks ---
-    const SMOKE_COUNT = 28;
-    const smokeGeo = trackGeo(new THREE.IcosahedronGeometry(0.17, 1));
+    const SMOKE_COUNT = isMobileDevice ? 12 : 28;
+    const smokeGeo = trackGeo(new THREE.IcosahedronGeometry(0.17, isMobileDevice ? 0 : 1));
     const smokeInst = new THREE.InstancedMesh(smokeGeo, smokeMat, SMOKE_COUNT);
     smokeInst.frustumCulled = false;
     const smokeSeeds = Array.from({ length: SMOKE_COUNT }, (_, i) => ({
@@ -1129,7 +1147,7 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
     }));
     laptop.add(smokeInst);
 
-    const SPARK_COUNT = 24;
+    const SPARK_COUNT = isMobileDevice ? 10 : 24;
     const sparkGeo = trackGeo(new THREE.OctahedronGeometry(0.028, 0));
     const sparksInst = new THREE.InstancedMesh(sparkGeo, sparkMat, SPARK_COUNT);
     sparksInst.frustumCulled = false;
@@ -1141,7 +1159,7 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
     }));
     laptop.add(sparksInst);
 
-    if (!isSoftwareGl) {
+    if (!isSoftwareGl && !isMobileDevice) {
       renderer.compile(scene, camera);
     }
 
@@ -1212,13 +1230,59 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
 
     let frameId = 0;
     let disposed = false;
+    let inViewport = true;
+    let pageVisible = !document.hidden;
+    let lastDrawTime = 0;
     let cycleTime = 0.6;
+    const mobileFrameIntervalMs = isMobileDevice ? 33 : 0; // ~30fps cap on mobile keeps scrolling silky smooth
     const clock = new THREE.Clock();
     const prefersReduced =
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
+    const scheduleNext = () => {
+      if (disposed || !inViewport || !pageVisible) return;
+      if (isSoftwareGl) afterDraw(tick);
+      else frameId = requestAnimationFrame(tick);
+    };
+
+    const resumeLoop = () => {
+      if (disposed || !inViewport || !pageVisible || frameId) return;
+      clock.getDelta(); // avoid large jump after pausing
+      lastDrawTime = 0;
+      frameId = requestAnimationFrame(tick);
+    };
+
+    const pauseLoop = () => {
+      if (frameId) {
+        cancelAnimationFrame(frameId);
+        clearTimeout(frameId);
+        frameId = 0;
+      }
+    };
+
+    const intersectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inViewport = entry.isIntersecting;
+              if (inViewport) resumeLoop();
+              else pauseLoop();
+            },
+            { threshold: 0.01 }
+          )
+        : null;
+    intersectionObserver?.observe(container);
+
+    const onVisibilityChange = () => {
+      pageVisible = !document.hidden;
+      if (pageVisible) resumeLoop();
+      else pauseLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     launchNowRef.current = () => {
       cycleTime = 1.85;
+      resumeLoop();
     };
 
     function afterDraw(cb: () => void) {
@@ -1377,8 +1441,16 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
       sparksInst.instanceMatrix.needsUpdate = true;
     }
 
-    function tick() {
-      if (disposed) return;
+    function tick(now = performance.now()) {
+      frameId = 0;
+      if (disposed || !inViewport || !pageVisible) return;
+
+      if (mobileFrameIntervalMs > 0 && lastDrawTime > 0 && now - lastDrawTime < mobileFrameIntervalMs) {
+        scheduleNext();
+        return;
+      }
+      lastDrawTime = now;
+
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
 
@@ -1402,20 +1474,23 @@ export function DigitalExperience3D({ variant = 'card' }: { variant?: 'card' | '
         if (_vec3.lengthSq() < 0.001) camResetting = false;
       }
 
-      controls.update();
+      if (controls.enabled) {
+        controls.update();
+      }
       renderer.render(scene, camera);
 
-      if (isSoftwareGl) afterDraw(tick);
-      else frameId = requestAnimationFrame(tick);
+      scheduleNext();
     }
 
     tick();
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
+      pauseLoop();
+      intersectionObserver?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObserver.disconnect();
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       controls.removeEventListener('start', onControlStart);
       controls.dispose();
       envTarget.dispose();

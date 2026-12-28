@@ -121,7 +121,7 @@ export function HoverVideoMedia({
       {hasVideo && showIndicator && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-3 left-3 inline-flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-sm transition-opacity duration-300 ${
+          className={`pointer-events-none absolute bottom-3 left-3 inline-flex h-7 w-7 items-center justify-center rounded-full border md:backdrop-blur-sm transition-opacity duration-300 ${
             isHovered && isPlaying ? 'opacity-0' : 'opacity-85'
           }`}
           style={{

@@ -129,7 +129,6 @@ html.slate {
 /* Animate on scroll */
 .aos-item {
   opacity: 0;
-  will-change: opacity, transform;
   transition-property: opacity, transform;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }

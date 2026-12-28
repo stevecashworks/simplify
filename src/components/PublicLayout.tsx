@@ -45,9 +45,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
     >
       <header
-        className="sticky top-0 z-40 border-b backdrop-blur-md"
+        className="sticky top-0 z-40 border-b md:backdrop-blur-md"
         style={{
-          backgroundColor: 'color-mix(in srgb, var(--bg-canvas) 88%, transparent)',
+          backgroundColor: 'color-mix(in srgb, var(--bg-canvas) 94%, transparent)',
           borderColor: 'var(--border-subtle)',
         }}
       >

@@ -1,9 +1,10 @@
 'use client';
 
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { AnimateOnScroll } from '../components/AnimateOnScroll';
-import { DigitalExperience3D } from '../components/DigitalExperience3D';
 import { ProjectCard } from '../components/ProjectCard';
 import { RichTextView } from '../components/RichTextView';
 import { SmartImage } from '../components/SmartImage';
@@ -12,9 +13,23 @@ import { useSiteData } from '../context/SiteDataContext';
 import { DynamicIcon } from '../lib/icons';
 import { usePageSeo } from '../lib/seo';
 
+const DigitalExperience3D = dynamic(
+  () => import('../components/DigitalExperience3D').then((m) => m.DigitalExperience3D),
+  { ssr: false }
+);
+
 export function HomePage() {
   const { settings, homepage, about, services, processSteps, projects, loading, error, refresh } =
     useSiteData();
+  const [show3DHero, setShow3DHero] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setShow3DHero(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   usePageSeo({
     title:
@@ -68,27 +83,31 @@ export function HomePage() {
     <div>
       {/* Hero */}
       <section
-        className="relative min-h-[560px] overflow-hidden border-b sm:min-h-[620px] lg:min-h-[680px]"
-        style={{ borderColor: 'var(--border-subtle)' }}
+        className="relative min-h-[520px] overflow-hidden border-b sm:min-h-[580px] lg:min-h-[680px]"
+        style={{
+          borderColor: 'var(--border-subtle)',
+          backgroundColor: 'var(--bg-canvas)',
+        }}
       >
-        {/* Full-bleed interactive 3D background */}
-        <div className="absolute inset-0 z-0">
-          <DigitalExperience3D variant="background" />
-        </div>
-
-        {/* Smooth directional readability scrim (darkened on mobile/tablet, clear over the rocket on desktop) */}
+        {/* Lightweight static studio background on mobile/tablet (< 1024px) — zero 3D */}
         <div
-          className="pointer-events-none absolute inset-0 z-[1] hidden dark:block lg:dark:hidden bg-black/40"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-0 z-[1] lg:hidden"
+          className="studio-grid-bg pointer-events-none absolute inset-0 z-0 lg:hidden"
           style={{
-            background:
-              'linear-gradient(180deg, color-mix(in srgb, var(--bg-canvas) 74%, transparent) 0%, color-mix(in srgb, var(--bg-canvas) 64%, transparent) 52%, color-mix(in srgb, var(--bg-canvas) 82%, transparent) 100%)',
+            backgroundImage:
+              'radial-gradient(ellipse 85% 60% at 75% 15%, var(--accent-soft), transparent 68%), linear-gradient(to right, var(--grid-line) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)',
+            backgroundSize: '100% 100%, 48px 48px, 48px 48px',
           }}
           aria-hidden="true"
         />
+
+        {/* Full-bleed interactive 3D background (desktop only — never loaded on mobile) */}
+        {show3DHero && (
+          <div className="absolute inset-0 z-0 hidden lg:block">
+            <DigitalExperience3D variant="background" />
+          </div>
+        )}
+
+        {/* Smooth directional readability scrim (desktop over the 3D scene) */}
         <div
           className="pointer-events-none absolute inset-0 z-[1] hidden lg:block"
           style={{
@@ -98,8 +117,8 @@ export function HomePage() {
           aria-hidden="true"
         />
 
-        {/* Foreground typography & CTAs (pointer-events-none wrapper lets users drag the 3D scene anywhere else) */}
-        <div className="pointer-events-none relative z-10 mx-auto flex min-h-[560px] max-w-6xl items-center px-5 py-20 sm:min-h-[620px] sm:px-8 sm:py-24 lg:min-h-[680px]">
+        {/* Foreground typography & CTAs (pointer-events-none wrapper lets desktop users drag the 3D scene anywhere else) */}
+        <div className="pointer-events-none relative z-10 mx-auto flex min-h-[520px] max-w-6xl items-center px-5 py-16 sm:min-h-[580px] sm:px-8 sm:py-24 lg:min-h-[680px]">
           <AnimateOnScroll
             animation="fade-up"
             duration={600}
